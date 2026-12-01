@@ -1,0 +1,50 @@
+import { WorkerHost } from '@nestjs/bullmq';
+import { Job, Queue } from 'bullmq';
+import { ConfigService } from '@nestjs/config';
+import { Repository } from 'typeorm';
+import { WebhookJobData } from '../../webhook/webhook.service';
+import { Webhook } from '../../webhook/entities/webhook.entity';
+import { WebhookOutboxService } from '../../webhook/webhook-outbox.service';
+import { Message } from '../../message/entities/message.entity';
+import { LidMappingStoreService } from '../../../engine/identity/lid-mapping-store.service';
+import { WebhookDeliveryFailure } from '../../webhook/entities/webhook-delivery-failure.entity';
+import { HookManager } from '../../../core/hooks';
+export interface WebhookJobResult {
+    statusCode: number;
+    success: boolean;
+    error?: string;
+    responseTime: number;
+}
+export declare const FAILING_WEBHOOKS_MAX = 10000;
+export declare class WebhookProcessor extends WorkerHost {
+    private readonly webhookRepository;
+    private readonly failureRepository;
+    private readonly hookManager;
+    private readonly configService;
+    private readonly outbox;
+    private readonly messages?;
+    private readonly lidMappingStore?;
+    private readonly webhookQueue?;
+    private readonly logger;
+    private readonly failingWebhooks;
+    private readonly degradedInFlight;
+    private readonly degradedSessionConcurrency;
+    private readonly preflight;
+    constructor(webhookRepository: Repository<Webhook>, failureRepository: Repository<WebhookDeliveryFailure>, hookManager: HookManager, configService: ConfigService, outbox: WebhookOutboxService, messages?: Repository<Message> | undefined, lidMappingStore?: LidMappingStoreService | undefined, webhookQueue?: Queue<WebhookJobData> | undefined);
+    onModuleDestroy(): Promise<void>;
+    process(job: Job<WebhookJobData>, token?: string): Promise<WebhookJobResult>;
+    private delayWithoutAttempt;
+    private deliver;
+    private markFailingWebhook;
+    private loadDeliverableWebhook;
+    private postToReceiver;
+    private recordSuccessfulDelivery;
+    private recordDeliveryFailure;
+    private stopLostCopy;
+    private lostCopyTaken;
+    private heldByQueuingNode;
+    private storedChange;
+    private replayCopy;
+    private failurePayload;
+    onWorkerFailed(job: Job<WebhookJobData> | undefined, error: Error): Promise<void>;
+}

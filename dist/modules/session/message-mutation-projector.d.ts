@@ -1,0 +1,54 @@
+import { type FindOptionsWhere, Repository } from 'typeorm';
+import { Message } from '../message/entities/message.entity';
+import { KeyedMutationQueue } from '../../common/utils/keyed-mutation-queue';
+import { LoggerService } from '../../common/services/logger.service';
+import { EventsGateway } from '../events/events.gateway';
+import { WebhookService } from '../webhook/webhook.service';
+import { ReactionEvent, EditedMessage } from '../../engine/interfaces/whatsapp-engine.interface';
+import { type MutationSource, type StoredMessageRef } from './message-mutation-guard';
+import type { LidRowVetoes } from '../../engine/identity/lid-mapping-store.service';
+import type { ChangeSlots, EditSlot, OwnRow } from './message-change-park';
+export type StoredRowVerdict = {
+    exists: boolean;
+    reason: string | null;
+    unread?: boolean;
+    row?: StoredMessageRef;
+    rowId?: string;
+    moved?: boolean;
+    error?: unknown;
+};
+export declare const ownRowVerdict: (own: OwnRow) => StoredRowVerdict;
+export declare const unreadRowError: (verdict: StoredRowVerdict) => unknown;
+export declare class MessageMutationProjector {
+    private readonly messageRepository;
+    private readonly eventsGateway;
+    private readonly webhookService;
+    private readonly messageMutations;
+    private readonly logger;
+    private readonly onMarkedEdited;
+    private readonly resolveLid?;
+    private readonly onTextChanged;
+    private readonly park;
+    private readonly settled;
+    private readonly lidsForPhone?;
+    private readonly lidRowVetoes?;
+    private readonly sendPending?;
+    constructor(messageRepository: Repository<Message>, eventsGateway: EventsGateway, webhookService: WebhookService, messageMutations: KeyedMutationQueue, logger: LoggerService, onMarkedEdited?: (sessionId: string, waMessageId: string) => void, resolveLid?: ((jid: string) => Promise<string | null>) | undefined, onTextChanged?: (sessionId: string, waMessageId: string) => Promise<void>, park?: (sessionId: string, waMessageId: string, slots: ChangeSlots, error: unknown) => void | Promise<void>, settled?: (sessionId: string, waMessageId: string, slots: ChangeSlots) => void | Promise<void>, lidsForPhone?: ((phone: string) => Promise<string[]>) | undefined, lidRowVetoes?: (() => LidRowVetoes) | undefined, sendPending?: ((sessionId: string, waMessageId: string) => boolean) | undefined);
+    applyReactionQueued(id: string, event: ReactionEvent, needsRow?: boolean): void;
+    applyMessageEditQueued(id: string, message: EditedMessage, needsRow?: boolean): void;
+    enqueueMessageMutation(id: string, messageId: string, work: () => Promise<void>): void;
+    foreignRowReason(sessionId: string, waMessageId: string, source: MutationSource): Promise<string | null>;
+    storedRowVerdict(sessionId: string, waMessageId: string, source: MutationSource): Promise<StoredRowVerdict>;
+    writeTarget(sessionId: string, waMessageId: string, source: MutationSource, verdict: StoredRowVerdict): Promise<FindOptionsWhere<Message> | null>;
+    private applyReaction;
+    private applyMessageEdit;
+    writeEdit(sessionId: string, waMessageId: string, slot: EditSlot, announce: boolean, verdict?: StoredRowVerdict): Promise<{
+        changed: boolean;
+        target?: FindOptionsWhere<Message>;
+    }>;
+    writeReactions(sessionId: string, waMessageId: string, changes: Record<string, string>, judge: MutationSource, verdict?: StoredRowVerdict): Promise<Record<string, unknown> | null>;
+    writeJudgedReactions(sessionId: string, waMessageId: string, changes: Record<string, string>, judge: MutationSource, verdict: StoredRowVerdict): Promise<Record<string, unknown> | null>;
+    private changeCopies;
+    markMessageEdited(sessionId: string, waMessageId: string, target?: FindOptionsWhere<Message>): Promise<void>;
+    recordOutboundMessageEdit(sessionId: string, messageId: string, body: string, source?: MutationSource): Promise<void>;
+}

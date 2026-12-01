@@ -1,0 +1,34 @@
+export type JournalLane = 'session' | 'send' | 'receive' | 'history' | 'change' | 'purge' | 'dispatch' | 'copy' | 'deletion';
+export declare function resolveRecoveryJournalPath(): string;
+export declare class RecoveryJournal {
+    readonly path: string;
+    private readonly logger;
+    private fd?;
+    private readonly live;
+    private readonly digests;
+    private liveBytes;
+    private fileBytes;
+    private readonly restored;
+    private readonly snapshots;
+    private stale;
+    private readonly warning;
+    constructor(path?: string);
+    waiting(): JournalLane[];
+    take(lane: JournalLane): Array<[string, unknown]>;
+    snapshot(lane: JournalLane, entries: () => Iterable<[string, unknown]>): void;
+    has(lane: JournalLane, key: string): boolean;
+    put(lane: JournalLane, key: string, value: unknown): boolean;
+    del(lane: JournalLane, key: string): void;
+    count(lane: JournalLane): number;
+    noteKept(count: number, what?: string): void;
+    noteUnclaimed(lane: string, count: number): void;
+    close(): void;
+    private load;
+    private compact;
+    private rewrite;
+    private syncDirectory;
+    private write;
+    private fail;
+    private empty;
+    private warn;
+}

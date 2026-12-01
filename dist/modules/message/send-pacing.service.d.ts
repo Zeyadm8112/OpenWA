@@ -1,0 +1,62 @@
+import { ConfigService } from '@nestjs/config';
+import { Repository } from 'typeorm';
+import { Message } from './entities/message.entity';
+import { Session } from '../session/entities/session.entity';
+import { LidMappingStoreService } from '../../engine/identity/lid-mapping-store.service';
+import { AuditService } from '../audit/audit.service';
+export declare const SEND_PACING_LIMITED = "SEND_PACING_LIMITED";
+export declare function isPacingLimitedError(error: unknown): boolean;
+export declare function countsTowardSendBreaker(error: unknown): boolean;
+export declare function sentNothing(error: unknown): boolean;
+export interface GroupReachoutReservation {
+    coldCount: number;
+    dayStartMs: number;
+}
+export type SettleAdmission = (mayHaveSent?: boolean) => void;
+export declare class SendPacingService {
+    private readonly messageRepository;
+    private readonly sessionRepository;
+    private readonly configService?;
+    private readonly auditService?;
+    private readonly lidMappingStore?;
+    private readonly logger;
+    private readonly breakers;
+    private readonly groupReachoutTally;
+    private readonly holds;
+    private readonly resolvedNumbers;
+    private readonly refusalSamples;
+    constructor(messageRepository: Repository<Message>, sessionRepository: Repository<Session>, configService?: ConfigService | undefined, auditService?: AuditService | undefined, lidMappingStore?: LidMappingStoreService | undefined);
+    assertSendAllowed(sessionId: string, chatId?: string, opts?: {
+        hold?: boolean;
+        untilSettled?: boolean;
+        whilePreparing?: boolean;
+    }): Promise<SettleAdmission | undefined>;
+    private chatReachoutsToday;
+    private heldAdmissions;
+    assertReachoutAllowed(sessionId: string, contactIds: string[]): Promise<GroupReachoutReservation>;
+    refundGroupReachouts(sessionId: string, reservation: GroupReachoutReservation): void;
+    private groupReachoutsToday;
+    private addGroupReachouts;
+    recordSendFailure(sessionId: string): void;
+    recordSendSuccess(sessionId: string): void;
+    private allowanceForAge;
+    private breakerFor;
+    private assertBreakerClosed;
+    private assertUnderDailyCap;
+    private auditRefusal;
+    private readColdReachouts;
+    private assertUnderColdCap;
+    private toBoundaryParam;
+    private startedChatsToday;
+    private countColdReachoutsToday;
+    private chatsWithRowsBefore;
+    private chatsWithIncomingSince;
+    private chatsWith;
+    private answeredUnderOtherForm;
+    private lidDirectory;
+    private storedForms;
+    rememberResolvedNumber(sessionId: string, writtenChatId: string, resolvedChatId: string): void;
+    private resolvedNumberOf;
+    private spellingsOf;
+    private refuse;
+}

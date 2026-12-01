@@ -1,0 +1,1 @@
+{"version":3,"file":"ingress-metrics.js","sourceRoot":"","sources":["../../../src/common/metrics/ingress-metrics.ts"],"names":[],"mappings":";;AAGA,kFAEC;AAED,gFAEC;AARD,IAAI,iBAAiB,GAAG,CAAC,CAAC;AAE1B,SAAgB,mCAAmC;IACjD,iBAAiB,IAAI,CAAC,CAAC;AACzB,CAAC;AAED,SAAgB,kCAAkC;IAChD,OAAO,iBAAiB,CAAC;AAC3B,CAAC"}

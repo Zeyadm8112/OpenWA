@@ -1,0 +1,137 @@
+import { ConfigService } from '@nestjs/config';
+import { Repository, QueryDeepPartialEntity } from 'typeorm';
+import { SessionService } from '../session/session.service';
+import { MessageProjector } from '../session/message-projector.service';
+import { EngineRegistry } from '../../engine/engine-registry.service';
+import { SendTextMessageDto, SendMediaMessageDto, SendAudioMessageDto, SendAlbumMessageDto, MessageResponseDto, AlbumResponseDto } from './dto';
+import { SendTemplateMessageDto } from './dto/send-template.dto';
+import { MessageResult } from '../../engine/interfaces/whatsapp-engine.interface';
+import { Message, MessageEngineRef, MessageStatus } from './entities/message.entity';
+import { HookManager } from '../../core/hooks';
+import { SendPacingService } from './send-pacing.service';
+import { TemplateService } from '../template/template.service';
+import { ChatMediaArchiveService } from '../chat-media/chat-media-archive.service';
+import { LidMappingStoreService } from '../../engine/identity/lid-mapping-store.service';
+import { SessionWriteScope } from '../../common/utils/session-write-scope';
+import { type RecoveryLoss } from '../../common/utils/recovery-queue';
+export declare const DEFAULT_TEMPLATE_RENDER_MAX_CHARS: number;
+type ChangedColumns = Pick<QueryDeepPartialEntity<Message>, 'body' | 'metadata' | 'chatId' | 'to'>;
+type SentWrite = {
+    kind: 'update';
+    sessionId: string;
+    rowId: string;
+    result: Pick<MessageResult, 'id' | 'timestamp'>;
+    changed: ChangedColumns;
+    engineRef?: MessageEngineRef;
+} | {
+    kind: 'insert';
+    sessionId: string;
+    data: SaveOutgoingMessageData;
+};
+export interface SaveOutgoingMessageData {
+    waMessageId?: string;
+    chatId: string;
+    body?: string;
+    type: string;
+    timestamp?: number;
+    status?: MessageStatus;
+    metadata?: Record<string, unknown>;
+    quotedMessageId?: string;
+    resolvedChatId?: string;
+    engineChatId?: string;
+    createdAt?: Date;
+}
+export declare class MessageSendService {
+    private readonly messageRepository;
+    private readonly sessionService;
+    private readonly engines;
+    private readonly hookManager;
+    private readonly templateService;
+    private readonly pacing;
+    private readonly configService?;
+    private readonly chatMediaArchive?;
+    private readonly lidMappingStore?;
+    private readonly messageProjector?;
+    private readonly logger;
+    private readonly recovery?;
+    private readonly rerunRows;
+    constructor(messageRepository: Repository<Message>, sessionService: SessionService, engines: EngineRegistry, hookManager: HookManager, templateService: TemplateService, pacing: SendPacingService, configService?: ConfigService | undefined, chatMediaArchive?: ChatMediaArchiveService | undefined, lidMappingStore?: LidMappingStoreService | undefined, messageProjector?: MessageProjector | undefined);
+    sendText(sessionId: string, dto: SendTextMessageDto): Promise<MessageResponseDto>;
+    private isInitiatedDuringMessageSent;
+    private runEngineSend;
+    private sendTextInternal;
+    private applySendingGate;
+    private failSend;
+    private reportSendFailure;
+    sendTemplate(sessionId: string, dto: SendTemplateMessageDto): Promise<MessageResponseDto>;
+    sendAlbum(sessionId: string, dto: SendAlbumMessageDto): Promise<AlbumResponseDto>;
+    private gateAlbum;
+    private deliverAlbum;
+    private failAlbum;
+    sendImage(sessionId: string, dto: SendMediaMessageDto): Promise<MessageResponseDto>;
+    sendVideo(sessionId: string, dto: SendMediaMessageDto): Promise<MessageResponseDto>;
+    sendAudio(sessionId: string, dto: SendAudioMessageDto): Promise<MessageResponseDto>;
+    sendDocument(sessionId: string, dto: SendMediaMessageDto): Promise<MessageResponseDto>;
+    sendLocation(sessionId: string, dto: {
+        chatId: string;
+        latitude: number;
+        longitude: number;
+        description?: string;
+        address?: string;
+        quotedMessageId?: string;
+    }): Promise<MessageResponseDto>;
+    sendContact(sessionId: string, dto: {
+        chatId: string;
+        contactName: string;
+        contactNumber: string;
+        quotedMessageId?: string;
+    }): Promise<MessageResponseDto>;
+    sendPoll(sessionId: string, dto: {
+        chatId: string;
+        name: string;
+        options: string[];
+        allowMultipleAnswers?: boolean;
+        quotedMessageId?: string;
+    }): Promise<MessageResponseDto>;
+    sendSticker(sessionId: string, dto: SendMediaMessageDto): Promise<MessageResponseDto>;
+    reply(sessionId: string, dto: {
+        chatId: string;
+        quotedMessageId: string;
+        text: string;
+        mentions?: string[];
+    }): Promise<MessageResponseDto>;
+    clickButton(sessionId: string, dto: {
+        chatId: string;
+        messageId: string;
+        buttonId: string;
+        text?: string;
+    }): Promise<MessageResponseDto>;
+    forward(sessionId: string, dto: {
+        fromChatId: string;
+        toChatId: string;
+        messageId: string;
+    }): Promise<MessageResponseDto>;
+    private engineChatOf;
+    private resolveQuotedBody;
+    private storedForwardContent;
+    saveOutgoingMessage(sessionId: string, data: SaveOutgoingMessageData, lifetime?: SessionWriteScope, onSessionConfig?: (config: unknown) => void): Promise<Message>;
+    private storeOutgoing;
+    private emitPersisted;
+    private get archiveOutboundEnabled();
+    private saveFailedMessage;
+    private persistSentState;
+    private keepSentWrite;
+    private sentRerun;
+    hasPendingSentWrite(rowId: string): boolean;
+    sentWriteGone(write: SentWrite, loss?: RecoveryLoss): void;
+    rerunSentWrite(write: SentWrite, since: number): Promise<boolean>;
+    private keepAsEchoTwin;
+    private settleEchoTwin;
+    reconcileEchoTwins(before: Date, limit: number, stopped?: () => boolean): Promise<number>;
+    private moveEchoRow;
+    private getEngine;
+    private simulateTypingIfEnabled;
+    private buildMediaInput;
+    private buildCustomPreview;
+}
+export {};
